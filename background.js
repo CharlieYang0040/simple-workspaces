@@ -230,8 +230,12 @@ async function captureWindowItems(windowId) {
   const items = [];
   let currentGroupObj = null;
   let currentGroupId = chrome.tabGroups.TAB_GROUP_ID_NONE;
+  let activeTabIndex = 0;
 
-  for (const { tab, url, title } of filteredTabs) {
+  filteredTabs.forEach(({ tab, url, title }, flatIndex) => {
+    if (tab.active) {
+      activeTabIndex = flatIndex;
+    }
     const pinned = Boolean(tab.pinned);
 
     if (tab.groupId !== undefined && tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE && groupById.has(tab.groupId)) {
@@ -253,9 +257,9 @@ async function captureWindowItems(windowId) {
       currentGroupObj = null;
       items.push({ type: "tab", title, url, pinned });
     }
-  }
+  });
 
-  return items;
+  return { items, activeTabIndex };
 }
 
 function countItemsTabs(items) {
@@ -319,7 +323,7 @@ async function saveBoundWindow(windowId) {
 
   if (await isWindowRestoring(windowId)) return;
 
-  const items = await captureWindowItems(windowId);
+  const { items, activeTabIndex } = await captureWindowItems(windowId);
   const tabCount = countItemsTabs(items);
   if (tabCount === 0) {
     return;
@@ -330,6 +334,7 @@ async function saveBoundWindow(windowId) {
     const ws = state.workspaces.find((w) => w.id === wsId);
     if (!ws) return;
     ws.items = items;
+    ws.activeTabIndex = activeTabIndex;
     ws.updatedAt = Date.now();
     await saveState(state);
   });
@@ -350,7 +355,7 @@ async function scheduleAutoSave(windowId) {
     saveBoundWindow(windowId).catch((err) => {
       console.error("Auto-save failed:", err);
     });
-  }, 800);
+  }, 400);
   autoSaveTimers.set(windowId, timer);
 }
 
@@ -393,68 +398,98 @@ async function openWorkspace(workspaceId) {
     throw new Error(t("errWorkspaceNotFound"));
   }
 
-  const flatEntries = [];
+  const flatTabs = [];
+  const groupMetas = [];
   for (const item of ws.items || []) {
     if (item.type === "group") {
-      const groupMeta = {
-        title: item.title || "",
-        color: normalizeColor(item.color),
-        collapsed: Boolean(item.collapsed),
-      };
-      const groupTabs = (item.tabs || []).filter((t) => isNavigableUrl(t.url));
+      const groupTabs = (item.tabs || []).filter((tab) => isNavigableUrl(tab.url));
       if (groupTabs.length > 0) {
-        flatEntries.push({ groupMeta, tabs: groupTabs });
+        const groupIdx = groupMetas.length;
+        groupMetas.push({
+          title: item.title || "",
+          color: normalizeColor(item.color),
+          collapsed: Boolean(item.collapsed),
+        });
+        for (const tab of groupTabs) {
+          flatTabs.push({ ...tab, groupIdx });
+        }
       }
     } else if (item.type === "tab" && isNavigableUrl(item.url)) {
-      flatEntries.push({ groupMeta: null, tabs: [item] });
+      flatTabs.push({ ...item, groupIdx: null });
     }
   }
 
-  const firstTab = flatEntries[0]?.tabs[0] || null;
+  const targetActiveIdx =
+    flatTabs.length > 0 && Number.isInteger(ws.activeTabIndex)
+      ? Math.max(0, Math.min(flatTabs.length - 1, ws.activeTabIndex))
+      : 0;
+  const activeTabSpec = flatTabs[targetActiveIdx] || null;
   const win = await chrome.windows.create({
-    url: firstTab ? firstTab.url : undefined,
+    url: activeTabSpec ? activeTabSpec.url : undefined,
     focused: true,
   });
 
   await setRestoring(win.id, true);
 
   try {
-    if (firstTab) {
+    if (activeTabSpec) {
       const initialTabs = await chrome.tabs.query({ windowId: win.id });
-      const firstCreated = initialTabs[0];
-      let nextIndex = 1;
-      const groupBuckets = [];
+      const activeCreated = initialTabs[0];
+      const createdTabIds = new Array(flatTabs.length);
 
-      for (let eIdx = 0; eIdx < flatEntries.length; eIdx++) {
-        const entry = flatEntries[eIdx];
-        const createdIds = [];
-        for (let tIdx = 0; tIdx < entry.tabs.length; tIdx++) {
-          const tabSpec = entry.tabs[tIdx];
-          if (eIdx === 0 && tIdx === 0 && firstCreated) {
-            if (tabSpec.pinned) {
-              await chrome.tabs.update(firstCreated.id, { pinned: true });
-            }
-            createdIds.push(firstCreated.id);
-          } else {
-            const created = await chrome.tabs.create({
-              windowId: win.id,
-              url: isSafeWakeUrl(tabSpec.url)
-                ? buildLazyUrl(tabSpec.url, tabSpec.title)
-                : tabSpec.url,
-              index: nextIndex,
-              active: false,
-              pinned: Boolean(tabSpec.pinned),
-            });
-            nextIndex += 1;
-            createdIds.push(created.id);
-          }
+      if (activeCreated) {
+        if (activeTabSpec.pinned) {
+          await chrome.tabs.update(activeCreated.id, { pinned: true });
         }
-        if (entry.groupMeta && createdIds.length > 0) {
-          groupBuckets.push({ meta: entry.groupMeta, tabIds: createdIds });
+        createdTabIds[targetActiveIdx] = activeCreated.id;
+      }
+
+      for (let i = 0; i < targetActiveIdx; i++) {
+        const tabSpec = flatTabs[i];
+        const created = await chrome.tabs.create({
+          windowId: win.id,
+          url: isSafeWakeUrl(tabSpec.url)
+            ? buildLazyUrl(tabSpec.url, tabSpec.title)
+            : tabSpec.url,
+          index: i,
+          active: false,
+          pinned: Boolean(tabSpec.pinned),
+        });
+        createdTabIds[i] = created.id;
+      }
+
+      for (let i = targetActiveIdx + 1; i < flatTabs.length; i++) {
+        const tabSpec = flatTabs[i];
+        const created = await chrome.tabs.create({
+          windowId: win.id,
+          url: isSafeWakeUrl(tabSpec.url)
+            ? buildLazyUrl(tabSpec.url, tabSpec.title)
+            : tabSpec.url,
+          index: i,
+          active: false,
+          pinned: Boolean(tabSpec.pinned),
+        });
+        createdTabIds[i] = created.id;
+      }
+
+      const groupBuckets = groupMetas.map((meta) => ({
+        meta,
+        tabIds: [],
+        containsActive: false,
+      }));
+      for (let i = 0; i < flatTabs.length; i++) {
+        const gIdx = flatTabs[i].groupIdx;
+        const tid = createdTabIds[i];
+        if (gIdx !== null && tid !== undefined) {
+          groupBuckets[gIdx].tabIds.push(tid);
+          if (i === targetActiveIdx) {
+            groupBuckets[gIdx].containsActive = true;
+          }
         }
       }
 
       for (const bucket of groupBuckets) {
+        if (bucket.tabIds.length === 0) continue;
         const groupId = await chrome.tabs.group({
           tabIds: bucket.tabIds,
           createProperties: { windowId: win.id },
@@ -462,7 +497,7 @@ async function openWorkspace(workspaceId) {
         await chrome.tabGroups.update(groupId, {
           title: bucket.meta.title,
           color: bucket.meta.color,
-          collapsed: bucket.meta.collapsed,
+          collapsed: bucket.containsActive ? false : bucket.meta.collapsed,
         });
       }
     }
@@ -474,7 +509,7 @@ async function openWorkspace(workspaceId) {
 
     await sleep(500);
     await discardLazyTabsInWindow(win.id);
-    await sleep(500);
+    await sleep(400);
     return { created: true, windowId: win.id };
   } finally {
     await setRestoring(win.id, false);
@@ -589,6 +624,7 @@ async function wakeLazyTabIfNeeded(tabId) {
 chrome.tabs.onActivated.addListener((activeInfo) => {
   updateBadgeForWindow(activeInfo.windowId);
   wakeLazyTabIfNeeded(activeInfo.tabId);
+  scheduleAutoSave(activeInfo.windowId);
 });
 
 chrome.tabs.onCreated.addListener((tab) => {
@@ -681,15 +717,16 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         const name = String(msg.name || "").trim();
         if (!name) throw new Error(t("errNameRequired"));
         const color = normalizeColor(msg.color || "blue");
-        const items = msg.fromCurrentWindow
+        const captured = msg.fromCurrentWindow
           ? await captureWindowItems(msg.windowId)
-          : [];
+          : { items: [], activeTabIndex: 0 };
         const newWs = {
           id: `ws-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           name,
           color,
           updatedAt: Date.now(),
-          items,
+          activeTabIndex: captured.activeTabIndex,
+          items: captured.items,
         };
         await runSerialized(async () => {
           const state = await getState();
@@ -718,12 +755,13 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         bindings[String(windowId)] = workspaceId;
 
         if (overwriteFromWindow) {
-          const items = await captureWindowItems(windowId);
+          const { items, activeTabIndex } = await captureWindowItems(windowId);
           await runSerialized(async () => {
             const state = await getState();
             const ws = state.workspaces.find((w) => w.id === workspaceId);
             if (!ws) throw new Error(t("errWorkspaceNotFound"));
             ws.items = items;
+            ws.activeTabIndex = activeTabIndex;
             ws.updatedAt = Date.now();
             await saveState(state);
           });
@@ -790,6 +828,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
             name: String(w.name || `Workspace ${idx + 1}`),
             color: normalizeColor(w.color),
             updatedAt: Number(w.updatedAt) || Date.now(),
+            activeTabIndex: Number.isInteger(w.activeTabIndex) ? w.activeTabIndex : 0,
             items: Array.isArray(w.items) ? w.items : [],
           })),
         };
