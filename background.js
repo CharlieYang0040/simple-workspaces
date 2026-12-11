@@ -354,6 +354,28 @@ async function scheduleAutoSave(windowId) {
   autoSaveTimers.set(windowId, timer);
 }
 
+async function discardLazyTabsInWindow(windowId) {
+  try {
+    const tabs = await chrome.tabs.query({ windowId });
+    for (const tab of tabs) {
+      if (
+        !tab.active &&
+        !tab.discarded &&
+        tab.id !== undefined &&
+        unwrapLazyTab(tab.url || "")
+      ) {
+        try {
+          await chrome.tabs.discard(tab.id);
+        } catch {
+          // Ignore individual discard errors
+        }
+      }
+    }
+  } catch {
+    // Window may have closed
+  }
+}
+
 async function openWorkspace(workspaceId) {
   const bindings = await pruneBindings();
   for (const [widStr, boundWsId] of Object.entries(bindings)) {
@@ -450,7 +472,9 @@ async function openWorkspace(workspaceId) {
     await setBindings(updatedBindings);
     await updateBadgeForWindow(win.id);
 
-    await sleep(1500);
+    await sleep(500);
+    await discardLazyTabsInWindow(win.id);
+    await sleep(500);
     return { created: true, windowId: win.id };
   } finally {
     await setRestoring(win.id, false);
@@ -472,39 +496,54 @@ async function openSingleGroup(workspaceId, itemIndex, targetWindowId) {
     throw new Error(t("errNoTabsToOpen"));
   }
 
-  const existingTabs = await chrome.tabs.query({ windowId: targetWindowId });
-  let nextIndex = existingTabs.length;
-  const createdIds = [];
-
-  for (let i = 0; i < tabs.length; i++) {
-    const tabSpec = tabs[i];
-    const isActive = i === 0;
-    const created = await chrome.tabs.create({
-      windowId: targetWindowId,
-      url: isActive
-        ? tabSpec.url
-        : isSafeWakeUrl(tabSpec.url)
-          ? buildLazyUrl(tabSpec.url, tabSpec.title)
-          : tabSpec.url,
-      index: nextIndex,
-      active: isActive,
-      pinned: false,
-    });
-    nextIndex += 1;
-    createdIds.push(created.id);
+  const wasRestoring = await isWindowRestoring(targetWindowId);
+  if (!wasRestoring) {
+    await setRestoring(targetWindowId, true);
   }
 
-  const groupId = await chrome.tabs.group({
-    tabIds: createdIds,
-    createProperties: { windowId: targetWindowId },
-  });
-  await chrome.tabGroups.update(groupId, {
-    title: item.title || "",
-    color: normalizeColor(item.color),
-    collapsed: false,
-  });
+  try {
+    const existingTabs = await chrome.tabs.query({ windowId: targetWindowId });
+    let nextIndex = existingTabs.length;
+    const createdIds = [];
 
-  return { groupId, openedTabs: createdIds.length };
+    for (let i = 0; i < tabs.length; i++) {
+      const tabSpec = tabs[i];
+      const isActive = i === 0;
+      const created = await chrome.tabs.create({
+        windowId: targetWindowId,
+        url: isActive
+          ? tabSpec.url
+          : isSafeWakeUrl(tabSpec.url)
+            ? buildLazyUrl(tabSpec.url, tabSpec.title)
+            : tabSpec.url,
+        index: nextIndex,
+        active: isActive,
+        pinned: false,
+      });
+      nextIndex += 1;
+      createdIds.push(created.id);
+    }
+
+    const groupId = await chrome.tabs.group({
+      tabIds: createdIds,
+      createProperties: { windowId: targetWindowId },
+    });
+    await chrome.tabGroups.update(groupId, {
+      title: item.title || "",
+      color: normalizeColor(item.color),
+      collapsed: false,
+    });
+
+    await sleep(400);
+    await discardLazyTabsInWindow(targetWindowId);
+
+    return { groupId, openedTabs: createdIds.length };
+  } finally {
+    if (!wasRestoring) {
+      await setRestoring(targetWindowId, false);
+      scheduleAutoSave(targetWindowId);
+    }
+  }
 }
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -600,26 +639,9 @@ chrome.tabGroups.onRemoved.addListener((group) => {
   scheduleAutoSave(group.windowId);
 });
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   (async () => {
     switch (msg.type) {
-      case "LAZY_TAB_READY": {
-        const tab = sender?.tab;
-        if (
-          tab &&
-          tab.id !== undefined &&
-          !tab.active &&
-          unwrapLazyTab(tab.url || tab.pendingUrl || "")
-        ) {
-          try {
-            await chrome.tabs.discard(tab.id);
-          } catch {
-            // Ignore if tab cannot be discarded yet or already closed
-          }
-        }
-        return { ok: true };
-      }
-
       case "GET_STATE": {
         const [state, bindings, restoring, win] = await Promise.all([
           getState(),

@@ -41,12 +41,5 @@ if (safe) {
         wake();
       }
     });
-    setTimeout(() => {
-      if (document.visibilityState !== "visible" && !waking) {
-        chrome.runtime.sendMessage({ type: "LAZY_TAB_READY" }, () => {
-          void chrome.runtime.lastError;
-        });
-      }
-    }, 150);
   }
 }
