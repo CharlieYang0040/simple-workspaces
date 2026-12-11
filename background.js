@@ -56,9 +56,36 @@ function normalizeColor(color) {
   return VALID_COLORS.has(color) ? color : "grey";
 }
 
+function isSafeWakeUrl(url) {
+  if (!url || typeof url !== "string") return false;
+  const trimmed = url.trim();
+  return /^(https?|file|ftp):\/\//i.test(trimmed) || /^chrome:\/\//i.test(trimmed);
+}
+
+function buildLazyUrl(url, title) {
+  const base = chrome.runtime.getURL("lazy.html");
+  return `${base}?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title || url)}`;
+}
+
+function unwrapLazyTab(rawUrl, fallbackTitle = "") {
+  if (!rawUrl || typeof rawUrl !== "string") return null;
+  const base = chrome.runtime.getURL("lazy.html");
+  if (!rawUrl.startsWith(base)) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    const realUrl = (parsed.searchParams.get("url") || "").trim();
+    if (!isSafeWakeUrl(realUrl)) return null;
+    const realTitle = (parsed.searchParams.get("title") || fallbackTitle || realUrl).trim();
+    return { url: realUrl, title: realTitle };
+  } catch {
+    return null;
+  }
+}
+
 function isBlankOrSelfUrl(url) {
   if (!url) return true;
   const trimmed = url.trim();
+  if (unwrapLazyTab(trimmed)) return false;
   if (BLANK_URLS.has(trimmed.toLowerCase())) return true;
   const selfPrefix = chrome.runtime.getURL("");
   if (selfPrefix && trimmed.startsWith(selfPrefix)) return true;
@@ -184,12 +211,19 @@ async function captureWindowItems(windowId) {
   const groupById = new Map(rawGroups.map((g) => [g.id, g]));
   const selfPrefix = chrome.runtime.getURL("");
 
-  const hasNonBlank = sortedTabs.some((t) => !isBlankOrSelfUrl(t.url || t.pendingUrl || ""));
-  const filteredTabs = sortedTabs.filter((t) => {
-    const url = (t.url || t.pendingUrl || "").trim();
-    if (!url) return false;
-    if (selfPrefix && url.startsWith(selfPrefix)) return false;
-    if (hasNonBlank && isBlankOrSelfUrl(url)) return false;
+  const resolvedTabs = sortedTabs.map((tab) => {
+    const rawUrl = (tab.url || tab.pendingUrl || "").trim();
+    const lazy = unwrapLazyTab(rawUrl, tab.title);
+    const url = lazy ? lazy.url : rawUrl;
+    const title = lazy ? lazy.title : (tab.title || url);
+    return { tab, rawUrl, url, title, isLazy: Boolean(lazy) };
+  });
+
+  const hasNonBlank = resolvedTabs.some((entry) => entry.isLazy || !isBlankOrSelfUrl(entry.rawUrl));
+  const filteredTabs = resolvedTabs.filter((entry) => {
+    if (!entry.url) return false;
+    if (!entry.isLazy && selfPrefix && entry.rawUrl.startsWith(selfPrefix)) return false;
+    if (hasNonBlank && !entry.isLazy && isBlankOrSelfUrl(entry.rawUrl)) return false;
     return true;
   });
 
@@ -197,9 +231,7 @@ async function captureWindowItems(windowId) {
   let currentGroupObj = null;
   let currentGroupId = chrome.tabGroups.TAB_GROUP_ID_NONE;
 
-  for (const tab of filteredTabs) {
-    const url = (tab.url || tab.pendingUrl || "").trim();
-    const title = tab.title || url;
+  for (const { tab, url, title } of filteredTabs) {
     const pinned = Boolean(tab.pinned);
 
     if (tab.groupId !== undefined && tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE && groupById.has(tab.groupId)) {
@@ -384,7 +416,9 @@ async function openWorkspace(workspaceId) {
           } else {
             const created = await chrome.tabs.create({
               windowId: win.id,
-              url: tabSpec.url,
+              url: isSafeWakeUrl(tabSpec.url)
+                ? buildLazyUrl(tabSpec.url, tabSpec.title)
+                : tabSpec.url,
               index: nextIndex,
               active: false,
               pinned: Boolean(tabSpec.pinned),
@@ -443,12 +477,17 @@ async function openSingleGroup(workspaceId, itemIndex, targetWindowId) {
   const createdIds = [];
 
   for (let i = 0; i < tabs.length; i++) {
-    const t = tabs[i];
+    const tabSpec = tabs[i];
+    const isActive = i === 0;
     const created = await chrome.tabs.create({
       windowId: targetWindowId,
-      url: t.url,
+      url: isActive
+        ? tabSpec.url
+        : isSafeWakeUrl(tabSpec.url)
+          ? buildLazyUrl(tabSpec.url, tabSpec.title)
+          : tabSpec.url,
       index: nextIndex,
-      active: i === 0,
+      active: isActive,
       pinned: false,
     });
     nextIndex += 1;
@@ -496,8 +535,21 @@ chrome.windows.onRemoved.addListener(async (windowId) => {
   }
 });
 
+async function wakeLazyTabIfNeeded(tabId) {
+  try {
+    const tab = await chrome.tabs.get(tabId);
+    const unwrapped = unwrapLazyTab(tab.url || tab.pendingUrl || "", tab.title);
+    if (unwrapped) {
+      await chrome.tabs.update(tabId, { url: unwrapped.url });
+    }
+  } catch {
+    // Tab may have already closed
+  }
+}
+
 chrome.tabs.onActivated.addListener((activeInfo) => {
   updateBadgeForWindow(activeInfo.windowId);
+  wakeLazyTabIfNeeded(activeInfo.tabId);
 });
 
 chrome.tabs.onCreated.addListener((tab) => {
@@ -548,9 +600,26 @@ chrome.tabGroups.onRemoved.addListener((group) => {
   scheduleAutoSave(group.windowId);
 });
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     switch (msg.type) {
+      case "LAZY_TAB_READY": {
+        const tab = sender?.tab;
+        if (
+          tab &&
+          tab.id !== undefined &&
+          !tab.active &&
+          unwrapLazyTab(tab.url || tab.pendingUrl || "")
+        ) {
+          try {
+            await chrome.tabs.discard(tab.id);
+          } catch {
+            // Ignore if tab cannot be discarded yet or already closed
+          }
+        }
+        return { ok: true };
+      }
+
       case "GET_STATE": {
         const [state, bindings, restoring, win] = await Promise.all([
           getState(),

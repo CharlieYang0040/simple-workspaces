@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Standby Tab</title>
+  <link rel="icon" href="icons/icon16.png" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #0b0d10;
+      background-image:
+        radial-gradient(ellipse at 18% 0%, rgba(229, 160, 75, 0.06) 0%, transparent 55%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+      color: #ebe4d6;
+      font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+      padding: 24px;
+    }
+    .standby-card {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      background: #12151b;
+      border: 1px solid #262c36;
+      border-left: 3px solid #e5a04b;
+      padding: 18px 20px;
+    }
+    .standby-tag {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #4fa8a5;
+      margin-bottom: 8px;
+    }
+    .standby-title {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ebe4d6;
+      word-break: break-word;
+    }
+    .standby-url {
+      margin: 0 0 16px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11px;
+      color: #5f6877;
+      word-break: break-all;
+    }
+    .load-btn {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 7px 14px;
+      background: rgba(229, 160, 75, 0.1);
+      color: #e5a04b;
+      border: 1px solid #9c6a2e;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .load-btn:hover {
+      background: rgba(229, 160, 75, 0.2);
+      border-color: #e5a04b;
+    }
+  </style>
+</head>
+<body>
+  <main class="standby-card">
+    <div class="standby-tag">STANDBY // LAZY TAB</div>
+    <h1 id="lazyTitle" class="standby-title">Standby Tab</h1>
+    <p id="lazyUrl" class="standby-url"></p>
+    <button id="btnLoadNow" class="load-btn" type="button">LOAD PAGE NOW</button>
+  </main>
+  <script src="lazy.js"></script>
+</body>
+</html>
