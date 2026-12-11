@@ -1,0 +1,237 @@
+{
+  "extName": {
+    "message": "Simple Workspaces"
+  },
+  "extDescription": {
+    "message": "Edge-style workspace manager for Chrome tab groups with live auto-save in a retro-vintage UI."
+  },
+  "actionTitle": {
+    "message": "Simple Workspaces (Alt+W)"
+  },
+  "cmdOpenPopup": {
+    "message": "Open Workspaces popup"
+  },
+  "btnNew": {
+    "message": "+ NEW"
+  },
+  "btnExport": {
+    "message": "EXPORT"
+  },
+  "btnImport": {
+    "message": "IMPORT"
+  },
+  "tooltipExport": {
+    "message": "Export workspaces backup JSON"
+  },
+  "tooltipImport": {
+    "message": "Import workspaces backup JSON"
+  },
+  "drawerNewTitle": {
+    "message": "NEW UNIT // CREATE"
+  },
+  "drawerEditTitle": {
+    "message": "EDIT UNIT // CONFIG"
+  },
+  "btnEsc": {
+    "message": "ESC"
+  },
+  "labelUnitName": {
+    "message": "UNIT DESIGNATION"
+  },
+  "placeholderUnitName": {
+    "message": "e.g. WORKSPACE"
+  },
+  "labelSignalColor": {
+    "message": "SIGNAL COLOR"
+  },
+  "labelCaptureCurrent": {
+    "message": "Save current window and enable live auto-save"
+  },
+  "btnCreateUnit": {
+    "message": "CREATE UNIT"
+  },
+  "btnSaveConfig": {
+    "message": "SAVE CONFIG"
+  },
+  "drawerImportTitle": {
+    "message": "RESTORE BACKUP // JSON"
+  },
+  "btnClose": {
+    "message": "CLOSE"
+  },
+  "importHint": {
+    "message": "Load a backup JSON file or paste its contents below."
+  },
+  "btnPickFile": {
+    "message": "Load from file"
+  },
+  "btnApplyImport": {
+    "message": "Apply"
+  },
+  "tooltipShortcut": {
+    "message": "Global shortcut (Alt+W)"
+  },
+  "ariaWorkspaceList": {
+    "message": "Workspace list"
+  },
+  "statusAutoSaving": {
+    "message": " · Auto-saving"
+  },
+  "btnUnbind": {
+    "message": "Unlink"
+  },
+  "statusUnbound": {
+    "message": "Current window not linked"
+  },
+  "btnSaveCurrentWindow": {
+    "message": "Save window"
+  },
+  "emptyTitle": {
+    "message": "No workspaces saved yet."
+  },
+  "emptySub": {
+    "message": "Use [IMPORT] above to restore a backup or [+ NEW] to create one."
+  },
+  "tooltipToggleGroups": {
+    "message": "Expand tab groups"
+  },
+  "tooltipFocusOpen": {
+    "message": "Switch to open workspace window"
+  },
+  "tooltipOpenNew": {
+    "message": "Open workspace in a new window"
+  },
+  "statusLoading": {
+    "message": "LOADING"
+  },
+  "statusActive": {
+    "message": "ACTIVE"
+  },
+  "statusOpen": {
+    "message": "OPEN"
+  },
+  "statusStandby": {
+    "message": "STANDBY"
+  },
+  "btnConfirmOverwrite": {
+    "message": "Overwrite?"
+  },
+  "btnBind": {
+    "message": "Link"
+  },
+  "tooltipBind": {
+    "message": "Overwrite this workspace with current window and enable auto-save"
+  },
+  "btnEdit": {
+    "message": "Edit"
+  },
+  "tooltipEdit": {
+    "message": "Edit name and color"
+  },
+  "btnConfirmDelete": {
+    "message": "Confirm?"
+  },
+  "btnDelete": {
+    "message": "Delete"
+  },
+  "tooltipDelete": {
+    "message": "Delete workspace"
+  },
+  "groupsCaption": {
+    "message": "Click a group to open only that group in the current window:"
+  },
+  "unnamedGroup": {
+    "message": "(Untitled)"
+  },
+  "tooltipOpenGroup": {
+    "message": "Open '$NAME$' ($COUNT$ tabs) in current window",
+    "placeholders": {
+      "name": { "content": "$1" },
+      "count": { "content": "$2" }
+    }
+  },
+  "toastUnbound": {
+    "message": "Unlinked auto-save from the current window."
+  },
+  "toastBoundSaved": {
+    "message": "Saved and linked current window to '$NAME$'.",
+    "placeholders": {
+      "name": { "content": "$1" }
+    }
+  },
+  "toastDeleted": {
+    "message": "Deleted '$NAME$'.",
+    "placeholders": {
+      "name": { "content": "$1" }
+    }
+  },
+  "toastGroupOpened": {
+    "message": "Opened '$NAME$' in the current window.",
+    "placeholders": {
+      "name": { "content": "$1" }
+    }
+  },
+  "toastCreated": {
+    "message": "Created workspace '$NAME$'.",
+    "placeholders": {
+      "name": { "content": "$1" }
+    }
+  },
+  "toastUpdated": {
+    "message": "Workspace configuration updated."
+  },
+  "toastExported": {
+    "message": "Exported backup JSON file."
+  },
+  "toastFileLoaded": {
+    "message": "Loaded '$NAME$'. Click [Apply] to restore.",
+    "placeholders": {
+      "name": { "content": "$1" }
+    }
+  },
+  "toastImported": {
+    "message": "Restored $COUNT$ workspace(s).",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "errJsonParse": {
+    "message": "Invalid JSON format."
+  },
+  "errRequestFailed": {
+    "message": "Request failed."
+  },
+  "errWorkspaceNotFound": {
+    "message": "Workspace not found."
+  },
+  "errGroupNotFound": {
+    "message": "Tab group not found."
+  },
+  "errNoTabsToOpen": {
+    "message": "No navigable tabs to open."
+  },
+  "errNameRequired": {
+    "message": "Please enter a workspace name."
+  },
+  "errWindowNotFound": {
+    "message": "Target window not found."
+  },
+  "errInvalidBackup": {
+    "message": "Invalid workspace backup JSON structure."
+  },
+  "errUnknownMessage": {
+    "message": "Unknown message type: $TYPE$",
+    "placeholders": {
+      "type": { "content": "$1" }
+    }
+  },
+  "colorGrey": { "message": "Grey" },
+  "colorBlue": { "message": "Blue" },
+  "colorRed": { "message": "Crimson" },
+  "colorYellow": { "message": "Amber" },
+  "colorGreen": { "message": "Moss" },
+  "colorPink": { "message": "Rose" },
+  "colorPurple": { "message": "Violet" },
+  "colorCyan": { "message": "Rain Teal" },
+  "colorOrange": { "message": "Copper" }
+}

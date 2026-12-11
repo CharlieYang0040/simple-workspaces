@@ -1,0 +1,237 @@
+{
+  "extName": {
+    "message": "Simple Workspaces"
+  },
+  "extDescription": {
+    "message": "Edge 워크스페이스처럼 Chrome 탭 그룹을 창 단위로 열고 실시간 자동 저장하는 레트로 빈티지 워크스페이스 매니저"
+  },
+  "actionTitle": {
+    "message": "Simple Workspaces (Alt+W)"
+  },
+  "cmdOpenPopup": {
+    "message": "Workspaces 팝업 열기"
+  },
+  "btnNew": {
+    "message": "+ NEW"
+  },
+  "btnExport": {
+    "message": "EXPORT"
+  },
+  "btnImport": {
+    "message": "IMPORT"
+  },
+  "tooltipExport": {
+    "message": "JSON 백업 내보내기"
+  },
+  "tooltipImport": {
+    "message": "JSON 백업 가져오기"
+  },
+  "drawerNewTitle": {
+    "message": "NEW UNIT // 새 워크스페이스"
+  },
+  "drawerEditTitle": {
+    "message": "EDIT UNIT // 설정 수정"
+  },
+  "btnEsc": {
+    "message": "ESC"
+  },
+  "labelUnitName": {
+    "message": "UNIT DESIGNATION"
+  },
+  "placeholderUnitName": {
+    "message": "예: WORKSPACE"
+  },
+  "labelSignalColor": {
+    "message": "SIGNAL COLOR"
+  },
+  "labelCaptureCurrent": {
+    "message": "현재 열린 창 저장 및 실시간 자동 저장 연결"
+  },
+  "btnCreateUnit": {
+    "message": "CREATE UNIT"
+  },
+  "btnSaveConfig": {
+    "message": "SAVE CONFIG"
+  },
+  "drawerImportTitle": {
+    "message": "RESTORE BACKUP // JSON"
+  },
+  "btnClose": {
+    "message": "CLOSE"
+  },
+  "importHint": {
+    "message": "백업 JSON 파일을 불러오거나 아래에 내용을 붙여넣으세요."
+  },
+  "btnPickFile": {
+    "message": "파일에서 불러오기"
+  },
+  "btnApplyImport": {
+    "message": "적용하기"
+  },
+  "tooltipShortcut": {
+    "message": "전역 실행 단축키 (Alt+W)"
+  },
+  "ariaWorkspaceList": {
+    "message": "워크스페이스 목록"
+  },
+  "statusAutoSaving": {
+    "message": " · 자동 저장 중"
+  },
+  "btnUnbind": {
+    "message": "연결 해제"
+  },
+  "statusUnbound": {
+    "message": "현재 창 연결 안 됨"
+  },
+  "btnSaveCurrentWindow": {
+    "message": "현재 창 저장"
+  },
+  "emptyTitle": {
+    "message": "등록된 워크스페이스가 없습니다."
+  },
+  "emptySub": {
+    "message": "상단 [IMPORT]로 백업을 불러오거나 [+ NEW]로 새로 만드세요."
+  },
+  "tooltipToggleGroups": {
+    "message": "탭 그룹 목록 펼치기"
+  },
+  "tooltipFocusOpen": {
+    "message": "열려 있는 창으로 전환"
+  },
+  "tooltipOpenNew": {
+    "message": "새 창으로 워크스페이스 열기"
+  },
+  "statusLoading": {
+    "message": "LOADING"
+  },
+  "statusActive": {
+    "message": "ACTIVE"
+  },
+  "statusOpen": {
+    "message": "OPEN"
+  },
+  "statusStandby": {
+    "message": "STANDBY"
+  },
+  "btnConfirmOverwrite": {
+    "message": "덮어쓰기?"
+  },
+  "btnBind": {
+    "message": "연결"
+  },
+  "tooltipBind": {
+    "message": "현재 창 탭들로 이 워크스페이스를 덮어쓰고 자동 저장 연결"
+  },
+  "btnEdit": {
+    "message": "수정"
+  },
+  "tooltipEdit": {
+    "message": "이름/색상 수정"
+  },
+  "btnConfirmDelete": {
+    "message": "확인?"
+  },
+  "btnDelete": {
+    "message": "삭제"
+  },
+  "tooltipDelete": {
+    "message": "워크스페이스 삭제"
+  },
+  "groupsCaption": {
+    "message": "그룹 클릭 시 현재 창에 해당 그룹만 엽니다:"
+  },
+  "unnamedGroup": {
+    "message": "(이름 없음)"
+  },
+  "tooltipOpenGroup": {
+    "message": "'$NAME$' ($COUNT$개 탭) 현재 창에 열기",
+    "placeholders": {
+      "name": { "content": "$1" },
+      "count": { "content": "$2" }
+    }
+  },
+  "toastUnbound": {
+    "message": "현재 창의 자동 저장 연결을 해제했습니다."
+  },
+  "toastBoundSaved": {
+    "message": "'$NAME$'에 현재 창을 저장·연결했습니다.",
+    "placeholders": {
+      "name": { "content": "$1" }
+    }
+  },
+  "toastDeleted": {
+    "message": "'$NAME$'을(를) 삭제했습니다.",
+    "placeholders": {
+      "name": { "content": "$1" }
+    }
+  },
+  "toastGroupOpened": {
+    "message": "'$NAME$'을(를) 현재 창에 열었습니다.",
+    "placeholders": {
+      "name": { "content": "$1" }
+    }
+  },
+  "toastCreated": {
+    "message": "'$NAME$' 워크스페이스를 만들었습니다.",
+    "placeholders": {
+      "name": { "content": "$1" }
+    }
+  },
+  "toastUpdated": {
+    "message": "워크스페이스 설정을 수정했습니다."
+  },
+  "toastExported": {
+    "message": "백업 JSON 파일을 저장했습니다."
+  },
+  "toastFileLoaded": {
+    "message": "'$NAME$' 로드 완료. [적용하기]를 누르세요.",
+    "placeholders": {
+      "name": { "content": "$1" }
+    }
+  },
+  "toastImported": {
+    "message": "$COUNT$개 워크스페이스를 복원했습니다.",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "errJsonParse": {
+    "message": "JSON 형식이 올바르지 않습니다."
+  },
+  "errRequestFailed": {
+    "message": "요청 처리에 실패했습니다."
+  },
+  "errWorkspaceNotFound": {
+    "message": "워크스페이스를 찾을 수 없습니다."
+  },
+  "errGroupNotFound": {
+    "message": "선택한 탭 그룹을 찾을 수 없습니다."
+  },
+  "errNoTabsToOpen": {
+    "message": "열 수 있는 탭이 없습니다."
+  },
+  "errNameRequired": {
+    "message": "워크스페이스 이름을 입력하세요."
+  },
+  "errWindowNotFound": {
+    "message": "대상 창을 찾을 수 없습니다."
+  },
+  "errInvalidBackup": {
+    "message": "올바른 워크스페이스 백업 JSON 형식이 아닙니다."
+  },
+  "errUnknownMessage": {
+    "message": "알 수 없는 메시지 타입: $TYPE$",
+    "placeholders": {
+      "type": { "content": "$1" }
+    }
+  },
+  "colorGrey": { "message": "회색" },
+  "colorBlue": { "message": "블루" },
+  "colorRed": { "message": "크림슨" },
+  "colorYellow": { "message": "앰버" },
+  "colorGreen": { "message": "모스" },
+  "colorPink": { "message": "로즈" },
+  "colorPurple": { "message": "바이올렛" },
+  "colorCyan": { "message": "레인 틸" },
+  "colorOrange": { "message": "코퍼" }
+}

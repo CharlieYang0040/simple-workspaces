@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WORKSPACES // SYNC TERMINAL</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="terminal-shell">
+    <span class="corner-tick tl" aria-hidden="true"></span>
+    <span class="corner-tick tr" aria-hidden="true"></span>
+    <span class="corner-tick bl" aria-hidden="true"></span>
+    <span class="corner-tick br" aria-hidden="true"></span>
+
+    <header class="term-header">
+      <div class="brand">
+        <img src="icons/icon32.png" alt="" class="brand-icon" />
+        <div class="brand-titles">
+          <div class="brand-main">WORKSPACES</div>
+          <div class="brand-sub">SYNC TERMINAL // V1.0</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnNew" class="term-btn accent" type="button" data-i18n="btnNew">+ NEW</button>
+        <button id="btnExport" class="term-btn" type="button" data-i18n="btnExport" data-i18n-title="tooltipExport" title="Export workspaces backup JSON">EXPORT</button>
+        <button id="btnImport" class="term-btn" type="button" data-i18n="btnImport" data-i18n-title="tooltipImport" title="Import workspaces backup JSON">IMPORT</button>
+      </div>
+    </header>
+
+    <main class="term-body">
+      <section id="toast" class="term-notice hidden" role="status"></section>
+
+      <section id="formPanel" class="term-drawer hidden">
+        <div class="drawer-head">
+          <span id="formTitle" class="drawer-title" data-i18n="drawerNewTitle">NEW UNIT // CREATE</span>
+          <button id="btnCancelForm" class="term-btn ghost" type="button" data-i18n="btnEsc">ESC</button>
+        </div>
+        <form id="wsForm">
+          <label class="field-label" for="wsNameInput" data-i18n="labelUnitName">UNIT DESIGNATION</label>
+          <input id="wsNameInput" type="text" class="term-input" data-i18n-placeholder="placeholderUnitName" placeholder="e.g. WORKSPACE" maxlength="40" required />
+
+          <div class="field-label" data-i18n="labelSignalColor">SIGNAL COLOR</div>
+          <div id="colorPicker" class="color-picker"></div>
+
+          <label id="captureRow" class="checkbox-row">
+            <input id="wsFromCurrent" type="checkbox" checked />
+            <span data-i18n="labelCaptureCurrent">Save current window and enable live auto-save</span>
+          </label>
+
+          <div class="drawer-actions">
+            <button type="submit" id="btnSubmitForm" class="term-btn accent full-w" data-i18n="btnCreateUnit">CREATE UNIT</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="importPanel" class="term-drawer hidden">
+        <div class="drawer-head">
+          <span class="drawer-title" data-i18n="drawerImportTitle">RESTORE BACKUP // JSON</span>
+          <button id="btnCancelImport" class="term-btn ghost" type="button" data-i18n="btnClose">CLOSE</button>
+        </div>
+        <p class="drawer-hint" data-i18n="importHint">Load a backup JSON file or paste its contents below.</p>
+        <textarea id="importTextarea" class="term-textarea" rows="5" placeholder='{"version":1,"workspaces":[...]}'></textarea>
+        <div class="drawer-actions row-gap">
+          <button id="btnPickFile" class="term-btn" type="button" data-i18n="btnPickFile">Load from file</button>
+          <input id="importFileInput" type="file" accept=".json,application/json" hidden />
+          <button id="btnApplyImport" class="term-btn accent flex-1" type="button" data-i18n="btnApplyImport">Apply</button>
+        </div>
+      </section>
+
+      <section id="workspaceList" class="workspace-list" data-i18n-aria="ariaWorkspaceList" aria-label="Workspace list"></section>
+    </main>
+
+    <footer class="term-footer">
+      <div id="statusLeft" class="footer-left"></div>
+      <div class="keycap" data-i18n-title="tooltipShortcut" title="Global shortcut (Alt+W)">ALT+W</div>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
